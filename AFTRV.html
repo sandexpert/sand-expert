@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Visa Application | Sand Expert22</title>
+    <title>Visa Application | Sand Expert</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -381,6 +381,131 @@
             text-align: left;
         }
 
+        /* Applicants List UI */
+        .applicant-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .applicant-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            width: 100%;
+            padding: 14px 16px;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            color: var(--primary);
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .applicant-item:hover,
+        .applicant-item:focus-visible {
+            border-color: var(--accent);
+            background: #eff6ff;
+            outline: none;
+        }
+
+        .applicant-avatar {
+            flex: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .applicant-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .applicant-name {
+            font-weight: 700;
+            font-size: 1rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .applicant-id {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .applicant-item > i {
+            color: #94a3b8;
+        }
+
+        .list-hint {
+            font-size: 0.85rem;
+            color: #64748b;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .secondary-btn {
+            width: 100%;
+            background: #fff;
+            color: var(--primary);
+            border: 1.5px solid var(--primary);
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+
+        .secondary-btn:hover {
+            background: #f1f5f9;
+        }
+
+        .secondary-btn.danger {
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
+        .secondary-btn.danger:hover {
+            background: #fef2f2;
+        }
+
+        .review-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .review-actions .secondary-btn {
+            flex: 1;
+        }
+
+        @media (max-width: 650px) {
+            .review-actions {
+                flex-direction: column;
+            }
+        }
+
         @keyframes fadeInScale {
             from {
                 opacity: 0;
@@ -543,10 +668,29 @@
                     <span>CANCEL UPDATE</span>
                 </button>
                 <button type="submit" class="submit-btn" id="submitBtn">
+                    <i class="fas fa-spinner fa-spin" id="submitSpinner" style="display: none;"></i>
                     <span id="submitBtnText">SUBMIT APPLICATION</span>
                 </button>
             </div>
         </form>
+    </div>
+
+    <!-- 1.5 قائمة المتقدمين المحفوظين على هذا الجهاز -->
+    <div class="form-card" id="listContainer" style="display: none;">
+        <div class="header-section">
+            <h1>Your Applicants</h1>
+        </div>
+
+        <div class="update-banner" id="listNotice"></div>
+
+        <p class="list-hint">Applications are saved on this device. Keep each Application ID safe.</p>
+
+        <div class="applicant-list" id="applicantList"></div>
+
+        <button type="button" class="submit-btn" id="addApplicantBtn" style="width: 100%;">
+            <i class="fas fa-user-plus"></i>
+            <span>ADD ANOTHER APPLICANT</span>
+        </button>
     </div>
 
     <!-- 2. بطاقة مراجعة الطلب المحفوظ -->
@@ -614,6 +758,17 @@
             <i class="fas fa-pen-to-square"></i>
             <span>EDIT APPLICATION</span>
         </button>
+
+        <div class="review-actions">
+            <button type="button" class="secondary-btn" id="backToListBtn">
+                <i class="fas fa-arrow-left"></i>
+                <span>ALL APPLICANTS</span>
+            </button>
+            <button type="button" class="secondary-btn danger" id="removeAppBtn">
+                <i class="fas fa-trash"></i>
+                <span>REMOVE FROM THIS DEVICE</span>
+            </button>
+        </div>
     </div>
 
     <!-- 3. شاشة الشكر وإتمام الإرسال (للطلبات الجديدة فقط) -->
@@ -641,6 +796,11 @@
             <span>VIEW MY APPLICATION</span>
             <i class="fas fa-arrow-right"></i>
         </button>
+
+        <button type="button" class="secondary-btn" id="addAnotherBtn" style="margin-top: 12px;">
+            <i class="fas fa-user-plus"></i>
+            <span>ADD ANOTHER APPLICANT</span>
+        </button>
     </div>
 
     <!-- Firebase Logic -->
@@ -663,9 +823,99 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const LOCAL_STORAGE_KEY = "visa_app_saved_data";
+        const LEGACY_STORAGE_KEY = "visa_app_saved_data";   // المفتاح القديم (طلب واحد)
+        const APPS_STORAGE_KEY = "visa_apps";               // القائمة الجديدة (عدة طلبات)
+        const SUBMITTER_KEY = "visa_submitter_id";          // معرّف موحّد لمن يُدخل الطلبات من هذا الجهاز
         let currentUser = null;
         let isEditMode = false;
+        let editingDocId = null;      // الطلب الجاري تعديله
+        let viewingDocId = null;      // الطلب المعروض في بطاقة المراجعة
+        let initialRendered = false;
+
+        // ===== إدارة قائمة المتقدمين محلياً =====
+        let memoryApps = [];          // احتياطي إذا كان localStorage غير متاح (تصفح خاص مثلاً)
+        let storageOk = true;
+        let submitterIdCache = null;
+
+        function genId() {
+            return (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        }
+
+        function getSubmitterId() {
+            if (!submitterIdCache) {
+                try { submitterIdCache = localStorage.getItem(SUBMITTER_KEY); } catch (e) { }
+                if (!submitterIdCache) {
+                    submitterIdCache = genId();
+                    try { localStorage.setItem(SUBMITTER_KEY, submitterIdCache); } catch (e) { }
+                }
+            }
+            return submitterIdCache;
+        }
+
+        function readApps() {
+            if (!storageOk) return memoryApps;
+            try {
+                const raw = localStorage.getItem(APPS_STORAGE_KEY);
+                const arr = raw ? JSON.parse(raw) : [];
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) {
+                storageOk = false;
+                return memoryApps;
+            }
+        }
+
+        function writeApps(arr) {
+            memoryApps = arr;
+            if (!storageOk) return;
+            try {
+                localStorage.setItem(APPS_STORAGE_KEY, JSON.stringify(arr));
+            } catch (e) {
+                storageOk = false;
+            }
+        }
+
+        function findApp(docId) {
+            return readApps().find(a => a.docId === docId) || null;
+        }
+
+        function upsertApp(app) {
+            const apps = readApps().slice();
+            const i = apps.findIndex(a => a.docId === app.docId);
+            if (i >= 0) { apps[i] = app; } else { apps.push(app); }
+            writeApps(apps);
+        }
+
+        function removeApp(docId) {
+            writeApps(readApps().filter(a => a.docId !== docId));
+        }
+
+        // ترحيل الطلب القديم (مفتاح واحد) إلى القائمة الجديدة مرة واحدة
+        function migrateLegacyData() {
+            try {
+                const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (!legacy) return;
+                const old = JSON.parse(legacy);
+                const apps = readApps().slice();
+                if (old && old.docId && !apps.some(a => a.docId === old.docId)) {
+                    apps.push(old);
+                    writeApps(apps);
+                }
+                if (storageOk) localStorage.removeItem(LEGACY_STORAGE_KEY);
+            } catch (e) { }
+        }
+
+        // كشف التكرار: نفس الاسم + اللقب + تاريخ الميلاد
+        function findDuplicate(name, lastName, birthDate, excludeDocId) {
+            const norm = (s) => String(s || '').trim().toLowerCase();
+            return readApps().find(a =>
+                a.docId !== excludeDocId &&
+                norm(a.name) === norm(name) &&
+                norm(a.lastName) === norm(lastName) &&
+                norm(a.birthDate) === norm(birthDate)
+            ) || null;
+        }
 
         // عناصر الواجهة
         const formContainer = document.getElementById('formContainer');
@@ -684,6 +934,15 @@
         const copyIdBtn = document.getElementById('copyIdBtn');
         const copyBtnText = document.getElementById('copyBtnText');
         const updateNotice = document.getElementById('updateNotice');
+        const submitSpinner = document.getElementById('submitSpinner');
+        const listContainer = document.getElementById('listContainer');
+        const applicantList = document.getElementById('applicantList');
+        const listNotice = document.getElementById('listNotice');
+        const addApplicantBtn = document.getElementById('addApplicantBtn');
+        const addAnotherBtn = document.getElementById('addAnotherBtn');
+        const backToListBtn = document.getElementById('backToListBtn');
+        const removeAppBtn = document.getElementById('removeAppBtn');
+        const cancelEditBtnText = cancelEditBtn.querySelector('span');
 
         // عناصر القائمة المخصصة لرمز الدولة
         const customCountrySelect = document.getElementById('customCountrySelect');
@@ -744,19 +1003,26 @@
             });
         });
 
+        // عرض الشاشة الأولى مرة واحدة فقط (حتى لا يُعاد رسمها عند تغيّر حالة المصادقة)
+        function initialRender() {
+            if (initialRendered) return;
+            initialRendered = true;
+            checkUserExistingData();
+        }
+
         // المصادقة المجهولة
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 currentUser = user;
-                checkUserExistingData();
+                initialRender();
             } else {
                 try {
                     const cred = await signInAnonymously(auth);
                     currentUser = cred.user;
-                    checkUserExistingData();
+                    initialRender();
                 } catch (err) {
                     console.error("Auth error:", err);
-                    checkUserExistingData();
+                    initialRender();
                 }
             }
         });
@@ -797,15 +1063,80 @@
         setDefaultTravelDates();
 
         function checkUserExistingData() {
-            const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-            if (savedData) {
-                renderReviewCard(JSON.parse(savedData));
+            migrateLegacyData();
+            if (readApps().length > 0) {
+                showListView();
             } else {
                 showFormView();
             }
         }
 
+        // إظهار بطاقة واحدة فقط وإخفاء البقية
+        function showOnly(target) {
+            [formContainer, reviewContainer, successMessage, listContainer].forEach(c => {
+                c.style.display = (c === target) ? 'block' : 'none';
+            });
+            window.scrollTo(0, 0);
+        }
+
+        function getInitials(app) {
+            const a = (app.name || '').trim().charAt(0);
+            const b = (app.lastName || '').trim().charAt(0);
+            return (a + b).toUpperCase() || '?';
+        }
+
+        // قائمة كل المتقدمين المحفوظين
+        function showListView(noticeText = '') {
+            const apps = readApps();
+            applicantList.replaceChildren();
+
+            apps.forEach(app => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = 'applicant-item';
+
+                const avatar = document.createElement('span');
+                avatar.className = 'applicant-avatar notranslate';
+                avatar.setAttribute('translate', 'no');
+                avatar.textContent = getInitials(app);
+
+                const info = document.createElement('span');
+                info.className = 'applicant-info';
+
+                const nm = document.createElement('span');
+                nm.className = 'applicant-name notranslate';
+                nm.setAttribute('translate', 'no');
+                nm.textContent = `${app.name || ''} ${app.lastName || ''}`.trim();
+
+                const idEl = document.createElement('span');
+                idEl.className = 'applicant-id notranslate';
+                idEl.setAttribute('translate', 'no');
+                idEl.textContent = app.appId || '';
+
+                info.append(nm, idEl);
+
+                const chevron = document.createElement('i');
+                chevron.className = 'fas fa-chevron-right';
+
+                item.append(avatar, info, chevron);
+                item.addEventListener('click', () => renderReviewCard(app));
+                applicantList.appendChild(item);
+            });
+
+            if (noticeText) {
+                listNotice.textContent = noticeText;
+                listNotice.style.display = 'block';
+                setTimeout(() => { listNotice.style.display = 'none'; }, 5000);
+            } else {
+                listNotice.style.display = 'none';
+            }
+
+            showOnly(listContainer);
+        }
+
         function renderReviewCard(data, showUpdatedMsg = false) {
+            viewingDocId = data.docId;
+
             document.getElementById('revAppId').innerText = data.appId || 'N/A';
             document.getElementById('revFullName').innerText = `${data.name} ${data.lastName}`;
             document.getElementById('revEmail').innerText = data.email || 'N/A';
@@ -825,22 +1156,22 @@
                 updateNotice.style.display = 'none';
             }
 
-            formContainer.style.display = 'none';
-            successMessage.style.display = 'none';
-            reviewContainer.style.display = 'block';
+            showOnly(reviewContainer);
         }
 
         function showFormView(populateWith = null) {
             if (populateWith) {
                 isEditMode = true;
+                editingDocId = populateWith.docId;
                 formHeaderTitle.innerText = "Edit Your Application";
                 submitBtnText.innerText = "UPDATE APPLICATION";
+                cancelEditBtnText.innerText = "CANCEL UPDATE";
                 cancelEditBtn.style.display = 'flex';
 
                 visaForm.elements['sur-name'].value = populateWith.name || '';
                 visaForm.elements['last-name'].value = populateWith.lastName || '';
                 visaForm.elements['email'].value = populateWith.email || '';
-                
+
                 // استرجاع كود الدولة والعلم
                 const savedCode = populateWith.phoneCountryCode || '+39';
                 const matchedOption = customOptions.querySelector(`[data-code="${savedCode}"]`);
@@ -864,35 +1195,61 @@
                 exitDateInput.min = visaForm.elements['entry_date'].value;
             } else {
                 isEditMode = false;
+                editingDocId = null;
                 formHeaderTitle.innerText = "Application Form to Regularization Visa";
                 submitBtnText.innerText = "SUBMIT APPLICATION";
-                cancelEditBtn.style.display = 'none';
+                // عند وجود متقدمين سابقين يظهر زر الرجوع إلى القائمة
+                cancelEditBtnText.innerText = "BACK TO LIST";
+                cancelEditBtn.style.display = readApps().length > 0 ? 'flex' : 'none';
                 visaForm.reset();
                 setDefaultTravelDates();
                 setCountryCode('+39', 'it');
             }
 
-            reviewContainer.style.display = 'none';
-            successMessage.style.display = 'none';
-            formContainer.style.display = 'block';
+            showOnly(formContainer);
         }
 
         // زر التعديل
         editBtn.addEventListener('click', () => {
-            const savedData = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
-            showFormView(savedData);
+            const app = findApp(viewingDocId);
+            if (app) showFormView(app);
         });
 
-        // زر إلغاء التعديل
+        // زر إلغاء التعديل / الرجوع إلى القائمة
         cancelEditBtn.addEventListener('click', () => {
-            const savedData = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
-            renderReviewCard(savedData, false);
+            if (isEditMode) {
+                const app = findApp(editingDocId);
+                if (app) { renderReviewCard(app, false); return; }
+            }
+            showListView();
         });
 
         // زر الانتقال للمراجعة من شاشة الشكر
         viewApplicationBtn.addEventListener('click', () => {
-            const savedData = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY));
-            renderReviewCard(savedData, false);
+            const app = findApp(viewingDocId);
+            if (app) { renderReviewCard(app, false); } else { showListView(); }
+        });
+
+        // إضافة متقدم جديد (من القائمة أو من شاشة الشكر)
+        addApplicantBtn.addEventListener('click', () => showFormView());
+        addAnotherBtn.addEventListener('click', () => showFormView());
+
+        // الرجوع من بطاقة المراجعة إلى القائمة
+        backToListBtn.addEventListener('click', () => showListView());
+
+        // حذف الطلب من هذا الجهاز فقط (لا يحذف ما أُرسل إلى الخادم)
+        removeAppBtn.addEventListener('click', () => {
+            const app = findApp(viewingDocId);
+            if (!app) { showListView(); return; }
+            const ok = confirm(`Remove ${app.name} ${app.lastName} from this device?\n\nThe submitted application is NOT deleted. Only the saved copy on this device is removed.`);
+            if (!ok) return;
+            removeApp(app.docId);
+            viewingDocId = null;
+            if (readApps().length > 0) {
+                showListView('Applicant removed from this device.');
+            } else {
+                showFormView();
+            }
         });
 
         // إرسال / تحديث النموذج
@@ -905,17 +1262,30 @@
             }
             phoneNumberInput.value = phoneVal;
 
+            // تنبيه عند إدخال الشخص نفسه مرتين من هذا الجهاز
+            const dupBirth = `${visaForm.elements['dob_day'].value}/${visaForm.elements['dob_month'].value}/${visaForm.elements['dob_year'].value}`;
+            const dup = findDuplicate(
+                visaForm.elements['sur-name'].value,
+                visaForm.elements['last-name'].value,
+                dupBirth,
+                isEditMode ? editingDocId : null
+            );
+            if (dup && !confirm(`An application for ${dup.name} ${dup.lastName} (${dup.appId}) already exists on this device.\n\nSubmit another one anyway?`)) {
+                return;
+            }
+
             submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            submitSpinner.style.display = 'inline-block';
+            submitBtnText.innerText = 'Processing...';
 
             const dobDay = visaForm.elements['dob_day'].value;
             const dobMonth = visaForm.elements['dob_month'].value;
             const dobYearVal = visaForm.elements['dob_year'].value;
 
-            const existingData = isEditMode ? JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY)) : null;
+            const existingData = isEditMode ? findApp(editingDocId) : null;
 
-            const appId = isEditMode ? existingData.appId : `SAND-EXPERT-${Math.floor(100000 + Math.random() * 900000)}`;
-            const docId = isEditMode ? existingData.docId : `APP_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+            const appId = existingData ? existingData.appId : `SAND-EXPERT-${Math.floor(100000 + Math.random() * 900000)}`;
+            const docId = existingData ? existingData.docId : `APP_${Date.now()}_${genId().slice(-8)}`;
 
             // استخراج معرف المجموعة g من كويري الرابط (مثلاً ?g=004-2026)
             const urlParams = new URLSearchParams(window.location.search);
@@ -929,6 +1299,7 @@
                 appId: appId,
                 groupId: finalGroupId,
                 uid: currentUser ? currentUser.uid : "anonymous",
+                submitterId: (existingData && existingData.submitterId) || getSubmitterId(),
                 name: visaForm.elements['sur-name'].value,
                 lastName: visaForm.elements['last-name'].value,
                 email: visaForm.elements['email'].value,
@@ -952,7 +1323,8 @@
                 const docRef = doc(db, "messages", docId);
                 await setDoc(docRef, formData, { merge: true });
 
-                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(formData));
+                upsertApp(formData);
+                viewingDocId = formData.docId;
 
                 if (isEditMode) {
                     // في حال التعديل: الذهاب لبطاقة المراجعة مع رسالة النجاح مباشرة
@@ -960,8 +1332,7 @@
                 } else {
                     // في حال طلب جديد: الذهاب لصفحة الشكر
                     successAppId.innerText = appId;
-                    formContainer.style.display = 'none';
-                    successMessage.style.display = 'block';
+                    showOnly(successMessage);
                 }
 
             } catch (error) {
@@ -969,7 +1340,8 @@
                 alert("حدث خطأ أثناء حفظ البيانات، يرجى المحاولة مرة أخرى.");
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = `<span>${isEditMode ? 'UPDATE APPLICATION' : 'SUBMIT APPLICATION'}</span>`;
+                submitSpinner.style.display = 'none';
+                submitBtnText.innerText = isEditMode ? 'UPDATE APPLICATION' : 'SUBMIT APPLICATION';
             }
         });
     </script>
